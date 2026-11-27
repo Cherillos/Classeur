@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Classeur">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Classeur de Camille – test</title>
+<style>
+  :root { --violet:#7b4fd1; --vert:#2e8b57; --rouge:#c0392b; --fond:#f5f7fb; --encre:#1c2340; --gris:#5d6584; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fond); color:var(--encre);
+         font: 19px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  .sous-titre { color: var(--gris); margin: 0 0 24px; }
+  .question { background:#fff; border-radius:14px; padding:18px; margin-bottom:18px; border-left:6px solid var(--violet); }
+  .question p { margin: 0 0 12px; font-weight: 600; }
+  .choix { display:flex; flex-wrap:wrap; gap:10px; }
+  button { font: inherit; min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 2px solid var(--violet);
+           background: #fff; color: var(--encre); cursor: pointer; }
+  button.choisi { background: var(--violet); color: #fff; }
+  input[type=text] { font: inherit; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 2px solid #ccd;
+                     width: 220px; }
+  .retour { margin-top: 12px; padding: 10px 12px; border-radius: 10px; display: none; }
+  .retour.bon { display:block; background:#e6f4ec; color:var(--vert); }
+  .retour.faux { display:block; background:#fbeaea; color:var(--rouge); }
+  #envoyer { background: var(--violet); color:#fff; width: 100%; font-weight: 700; margin-top: 8px; }
+  #statut { margin-top: 14px; font-weight: 600; min-height: 1.5em; }
+  .diag { margin-top: 30px; font-size: 14px; color: var(--gris); background:#fff; border-radius:10px; padding:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Classeur de Camille</h1>
+  <p class="sous-titre">Page de test : réponds aux 3 questions, puis touche « Envoyer le résultat ».</p>
+
+  <div class="question" id="q1">
+    <p>1. Combien de côtés a un hexagone ?</p>
+    <div class="choix">
+      <button type="button" data-q="1" data-r="5">5</button>
+      <button type="button" data-q="1" data-r="6">6</button>
+      <button type="button" data-q="1" data-r="8">8</button>
+    </div>
+    <div class="retour" id="r1"></div>
+  </div>
+
+  <div class="question" id="q2">
+    <p>2. Complète : un cheval, des …</p>
+    <div class="choix">
+      <input type="text" id="t2" autocomplete="off" autocapitalize="off" placeholder="ta réponse">
+      <button type="button" id="valider2">Valider</button>
+    </div>
+    <div class="retour" id="r2"></div>
+  </div>
+
+  <div class="question" id="q3">
+    <p>3. Vrai ou faux : l'eau bout à 100 °C au niveau de la mer.</p>
+    <div class="choix">
+      <button type="button" data-q="3" data-r="vrai">Vrai</button>
+      <button type="button" data-q="3" data-r="faux">Faux</button>
+    </div>
+    <div class="retour" id="r3"></div>
+  </div>
+
+  <button type="button" id="envoyer">Envoyer le résultat</button>
+  <div id="statut"></div>
+
+  <div class="diag" id="diag"></div>
+</main>
+
+<script>
+// ------------------------------------------------------------------
+// VERSION B (site GitHub) : colle entre les guillemets ci-dessous
+// l'adresse de ton script Google (elle se termine par /exec).
+// Pour la version A (script Google), ne touche à rien.
+var ADRESSE_SCRIPT = "COLLER_ICI_L_ADRESSE_EXEC";
+// ------------------------------------------------------------------
+
+var versionA = (typeof google !== "undefined" && google.script && google.script.run);
+var nomVersion = versionA ? "A – Google" : "B – GitHub";
+
+var bonnes = { 1: "6", 2: "chevaux", 3: "vrai" };
+var aRetenir = {
+  1: "« Hexa » veut dire six : un hexagone a 6 côtés.",
+  2: "Les noms en -al font leur pluriel en -aux : un cheval, des chevaux.",
+  3: "Au niveau de la mer, l'eau bout à 100 °C. C'est vrai."
+};
+var reponses = {};
+
+function corriger(q, r) {
+  reponses[q] = r;
+  var zone = document.getElementById("r" + q);
+  var juste = (String(r).trim().toLowerCase() === bonnes[q]);
+  zone.className = "retour " + (juste ? "bon" : "faux");
+  zone.textContent = juste ? "Bravo, c'est juste ! " + aRetenir[q]
+                           : "La réponse est fausse. Ce qu'il faut retenir : " + aRetenir[q];
+}
+
+var boutons = document.querySelectorAll("button[data-q]");
+for (var i = 0; i < boutons.length; i++) {
+  boutons[i].addEventListener("click", function () {
+    var q = this.getAttribute("data-q");
+    var freres = document.querySelectorAll('button[data-q="' + q + '"]');
+    for (var j = 0; j < freres.length; j++) freres[j].classList.remove("choisi");
+    this.classList.add("choisi");
+    corriger(q, this.getAttribute("data-r"));
+  });
+}
+document.getElementById("valider2").addEventListener("click", function () {
+  corriger(2, document.getElementById("t2").value);
+});
+
+function appareil() {
+  var accueil = (window.navigator.standalone === true) ||
+                (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  return "écran " + window.innerWidth + "×" + window.innerHeight +
+         " · ouvert depuis l'icône : " + (accueil ? "oui" : "non") +
+         " · " + navigator.userAgent.slice(0, 120);
+}
+
+function statut(texte, couleur) {
+  var s = document.getElementById("statut");
+  s.textContent = texte;
+  s.style.color = couleur;
+}
+
+document.getElementById("envoyer").addEventListener("click", function () {
+  var score = 0, detail = [];
+  for (var q = 1; q <= 3; q++) {
+    var r = reponses[q];
+    var juste = r !== undefined && String(r).trim().toLowerCase() === bonnes[q];
+    if (juste) score++;
+    detail.push("Q" + q + " " + (r === undefined ? "sans réponse" : (juste ? "juste" : "faux (" + r + ")")));
+  }
+  var donnees = { version: nomVersion, score: score + "/3", detail: detail.join(", "), appareil: appareil() };
+  statut("Envoi en cours…", "#5d6584");
+
+  if (versionA) {
+    google.script.run
+      .withSuccessHandler(function () { statut("✅ Résultat envoyé. Vérifie la nouvelle ligne dans le Sheet.", "#2e8b57"); })
+      .withFailureHandler(function (e) { statut("❌ Échec de l'envoi : " + e.message, "#c0392b"); })
+      .enregistrer(donnees);
+  } else {
+    if (ADRESSE_SCRIPT.indexOf("/exec") === -1) {
+      statut("❌ L'adresse du script n'a pas encore été collée dans le fichier index.html (étape 3 du guide).", "#c0392b");
+      return;
+    }
+    fetch(ADRESSE_SCRIPT, { method: "POST", mode: "no-cors",
+                            headers: { "Content-Type": "text/plain;charset=utf-8" },
+                            body: JSON.stringify(donnees) })
+      .then(function () { statut("✅ Résultat envoyé. Vérifie la nouvelle ligne dans le Sheet.", "#2e8b57"); })
+      .catch(function () { statut("❌ L'envoi a été bloqué. Le site script.google.com est-il bien autorisé dans Temps d'écran ?", "#c0392b"); });
+  }
+});
+
+document.getElementById("diag").textContent = "Version " + nomVersion + " · " + appareil();
+</script>
+</body>
+</html>
