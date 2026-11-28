@@ -1,1 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Classeur">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Classeur</title>
+<style>
+  body { margin:0; font: 20px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background:#f5f6fb; color:#1c2340; }
+  .boite { max-width: 520px; margin: 90px auto; text-align:center; padding: 20px; }
+  button { font: inherit; background:#6b46c1; color:#fff; border:none; border-radius:14px; min-height:56px; padding: 8px 26px; font-weight:700; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="boite" id="boite">Chargement du classeur…</div>
+<script>
+// Page de lancement du classeur. Elle ne change jamais :
+// tout le reste (moteur et leçons) est lu dans le Drive par le script Google.
+var API = "https://script.google.com/macros/s/AKfycbwDGSZ7obb2zpbmZdwdPOmjh1QAARE7L2FjiS7x3hjeZ4dBvNzG77Ep06OHG0IvbOYL/exec";
+function lancer(html) {
+  html = html.split("%%" + "API%%").join(API);
+  document.open(); document.write(html); document.close();
+}
+function charger() {
+  document.getElementById("boite").textContent = "Chargement du classeur…";
+  fetch(API + "?action=moteur&t=" + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.ok) throw new Error("réponse invalide");
+      try { localStorage.setItem("classeur.moteur", d.html); } catch (e) {}
+      lancer(d.html);
+    })
+    .catch(function () {
+      var copie = null;
+      try { copie = localStorage.getItem("classeur.moteur"); } catch (e) {}
+      if (copie) { lancer(copie); return; }
+      var b = document.getElementById("boite");
+      b.innerHTML = "";
+      b.appendChild(document.createTextNode("Le classeur ne se charge pas. Vérifie que l'iPad est connecté au Wi-Fi."));
+      var bouton = document.createElement("button");
+      bouton.textContent = "Réessayer";
+      bouton.onclick = charger;
+      b.appendChild(document.createElement("br"));
+      b.appendChild(bouton);
+    });
+}
+charger();
+</script>
+</body>
+</html>
 
